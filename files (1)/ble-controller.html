@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<title>BLE Controller</title>
+<style>
+:root{--bg:#0b0d12;--card:#161a22;--bd:#242a35;--tx:#f1f5f9;--mut:#8b95a7;--ac:#06b6d4;--acd:#0a3a44;--red:#ef4444;--grn:#22c55e}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:system-ui,Roboto,sans-serif}
+#app{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column}
+header{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.logo{width:46px;height:46px;border-radius:14px;background:var(--acd);border:1px solid #0e5a69;color:var(--ac);display:grid;place-items:center;font-weight:700}
+header h1{margin:0;font-size:20px}header p{margin:2px 0 0;color:var(--mut);font-size:13px}
+main{flex:1;overflow:auto;padding:16px 18px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:16px;margin-bottom:16px}
+.lbl{font-size:12px;letter-spacing:.15em;color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--red)}.dot.on{background:var(--grn);box-shadow:0 0 10px var(--grn)}
+.big{font-size:24px;font-weight:600}
+.btn{width:100%;padding:16px;border:0;border-radius:14px;background:var(--ac);color:#06222a;font-size:17px;font-weight:600;margin:14px 0}
+.btn.sec{background:transparent;color:var(--mut);border:1px solid var(--bd);width:auto;padding:6px 12px;margin:0;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mini{border:1px solid var(--bd);border-radius:14px;padding:12px;background:#12151c}
+.mini small{color:var(--mut)}.mini div{font-size:17px;font-weight:600;margin-top:4px}
+.tips p{margin:10px 0;color:#cbd5e1;font-size:15px;line-height:1.4}
+h2{margin:0 0 10px;font-size:20px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.key{aspect-ratio:1/.9;background:var(--card);border:1px solid var(--bd);border-radius:20px;color:var(--tx);font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;touch-action:none}
+.key i{width:52px;height:52px;border-radius:14px;background:var(--acd);border:1px solid #0e5a69;color:var(--ac);display:grid;place-items:center;font-style:normal;font-size:26px;box-shadow:0 0 18px #06b6d433}
+.key:active,.key.act{background:#10333b;border-color:var(--ac)}
+.key.empty{visibility:hidden}
+#log{height:30vh;overflow:auto;background:#07090d;border:1px solid var(--bd);border-radius:14px;padding:10px 12px;font:13px/1.6 ui-monospace,monospace}
+#log div{display:flex;gap:10px}#log time{color:var(--mut)}
+.tx{color:var(--ac)}.ok{color:var(--grn)}.er{color:var(--red)}.sy{color:var(--mut)}
+nav{display:flex;border-top:1px solid var(--bd);padding:10px 12px calc(10px + env(safe-area-inset-bottom));gap:6px}
+nav button{flex:1;background:none;border:1px solid transparent;border-radius:16px;color:var(--mut);padding:10px 0;font-size:13px;display:flex;flex-direction:column;gap:4px;align-items:center}
+nav button b{font-size:20px;font-weight:400}
+nav button.on{background:#0c2a31;border-color:#0e5a69;color:var(--ac)}
+.tab{display:none}.tab.on{display:block}
+.dev{display:flex;gap:14px;padding:14px 0;border-top:1px solid var(--bd)}
+.dev:first-of-type{border-top:0;padding-top:4px}
+.dev .img{flex:0 0 112px;height:112px;border-radius:14px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.dev .img svg{width:100%;height:100%}
+.dev h3{margin:0 0 2px;font-size:16px}
+.dev .sub{color:var(--ac);font-size:12px;margin-bottom:6px}
+.dev ul{margin:0;padding-left:16px;color:#cbd5e1;font-size:13px;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1f2937;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">BLE</div><div><h1>BLE Controller</h1><p>Bluetooth Remote Mobil ESP32</p></div></header>
+<main>
+ <section class="tab on" id="t-home">
+  <div class="card">
+   <div class="row"><span class="dot" id="dot"></span><div><div class="lbl">DEVICE</div><div class="big" id="devName">Not Connected</div></div></div>
+   <button class="btn" id="scan">⌖ Scan for Devices</button>
+   <div class="grid2">
+    <div class="mini"><small>Status</small><div id="status">Disconnected</div></div>
+    <div class="mini"><small>Mode</small><div>BLE</div></div>
+   </div>
+  </div>
+  <div class="card tips"><h2>Quick Tips</h2>
+   <p>Pakai Chrome atau Edge. Tekan Scan lalu pilih <b>ESP32-CAR</b>.</p>
+   <p>Di tab Remote, tahan tombol arah untuk jalan dan lepas untuk berhenti.</p>
+  </div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Recent Devices</h2><button class="btn sec" id="clr">Clear</button></div>
+   <div id="recent" style="margin-top:12px;color:var(--mut)">Belum ada</div></div>
+
+  <div class="card"><h2>Perangkat yang Dipakai</h2>
+   <div class="dev">
+    <div class="img">
+     <svg viewBox="0 0 120 120"><rect x="30" y="4" width="60" height="112" rx="5" fill="#1b2430"/>
+      <g fill="#d4a017"><rect x="33" y="12" width="4" height="96" stroke="none" opacity=".0"/></g>
+      <g fill="#c9a227">
+       <g id="pr"><circle cx="34" cy="14" r="1.6"/><circle cx="34" cy="22" r="1.6"/><circle cx="34" cy="30" r="1.6"/><circle cx="34" cy="38" r="1.6"/><circle cx="34" cy="46" r="1.6"/><circle cx="34" cy="54" r="1.6"/><circle cx="34" cy="62" r="1.6"/><circle cx="34" cy="70" r="1.6"/><circle cx="34" cy="78" r="1.6"/><circle cx="34" cy="86" r="1.6"/><circle cx="34" cy="94" r="1.6"/><circle cx="34" cy="102" r="1.6"/></g>
+       <use href="#pr" x="52"/></g>
+      <rect x="42" y="8" width="36" height="52" rx="2" fill="#c8ccd2"/>
+      <rect x="45" y="11" width="30" height="14" fill="#2a2f38"/>
+      <text x="60" y="36" font-size="6" text-anchor="middle" fill="#222" font-family="sans-serif" font-weight="700">ESPRESSIF</text>
+      <text x="60" y="45" font-size="5" text-anchor="middle" fill="#444" font-family="sans-serif">ESP32-WROOM</text>
+      <rect x="52" y="49" width="16" height="8" fill="#666"/>
+      <rect x="50" y="68" width="20" height="14" rx="2" fill="#0f1319"/>
+      <rect x="54" y="98" width="12" height="14" rx="2" fill="#aab"/>
+      <rect x="36" y="94" width="8" height="10" fill="#333"/><rect x="76" y="94" width="8" height="10" fill="#333"/>
+     </svg>
+    </div>
+    <div><h3>ESP32 DevKit (WROOM-32)</h3><div class="sub">Otak / kontroler utama</div>
+     <ul><li>CPU dual-core 240 MHz</li><li>SRAM 520 KB, Flash 4 MB</li><li>WiFi + Bluetooth 4.2 (BLE)</li><li>34 GPIO, logika 3,3 V</li></ul></div>
+   </div>
+   <div class="dev">
+    <div class="img">
+     <svg viewBox="0 0 120 120"><rect x="10" y="24" width="100" height="72" rx="4" fill="#b91c1c"/>
+      <rect x="40" y="30" width="40" height="38" fill="#111"/>
+      <g fill="#333"><rect x="44" y="30" width="3" height="38"/><rect x="52" y="30" width="3" height="38"/><rect x="60" y="30" width="3" height="38"/><rect x="68" y="30" width="3" height="38"/></g>
+      <rect x="12" y="74" width="22" height="20" fill="#2563eb"/><rect x="86" y="74" width="22" height="20" fill="#2563eb"/>
+      <circle cx="23" cy="84" r="5" fill="#cbd5e1"/><circle cx="97" cy="84" r="5" fill="#cbd5e1"/>
+      <rect x="40" y="76" width="40" height="8" fill="#111"/>
+      <g fill="#e5c07b"><rect x="42" y="78" width="3" height="4"/><rect x="48" y="78" width="3" height="4"/><rect x="54" y="78" width="3" height="4"/><rect x="60" y="78" width="3" height="4"/><rect x="66" y="78" width="3" height="4"/><rect x="72" y="78" width="3" height="4"/></g>
+      <text x="60" y="108" font-size="8" text-anchor="middle" fill="#333" font-family="sans-serif" font-weight="700">L298N</text>
+     </svg>
+    </div>
+    <div><h3>Driver Motor L298N</h3><div class="sub">Pengatur arah &amp; kecepatan motor</div>
+     <ul><li>Dual H-Bridge (2 motor DC)</li><li>Tegangan motor 5 – 35 V</li><li>Arus maks 2 A per kanal</li><li>Logika 5 V, daya 25 W</li></ul></div>
+   </div>
+   <div class="dev">
+    <div class="img">
+     <svg viewBox="0 0 120 120"><rect x="14" y="40" width="64" height="40" rx="4" fill="#eab308"/>
+      <rect x="78" y="48" width="22" height="24" fill="#9ca3af"/>
+      <rect x="100" y="58" width="12" height="4" fill="#6b7280"/>
+      <circle cx="30" cy="60" r="9" fill="#ca8a04"/><circle cx="56" cy="60" r="9" fill="#ca8a04"/>
+      <rect x="6" y="52" width="8" height="4" fill="#dc2626"/><rect x="6" y="64" width="8" height="4" fill="#111"/>
+      <text x="46" y="100" font-size="8" text-anchor="middle" fill="#333" font-family="sans-serif" font-weight="700">MOTOR TT</text>
+     </svg>
+    </div>
+    <div><h3>Motor DC Gearbox (TT)</h3><div class="sub">Penggerak roda mobil</div>
+     <ul><li>Tegangan 3 – 6 V DC</li><li>Rasio gear 1:48</li><li>Kecepatan sekitar 200 RPM</li><li>Arus tanpa beban ±150 mA</li></ul></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="tab" id="t-remote">
+  <div class="pad" id="pad"></div>
+  <div class="row" style="justify-content:space-between;margin:20px 0 8px"><h2 style="margin:0;font-size:18px">Log Aktivitas</h2><button class="btn sec" id="lclr">Bersihkan</button></div>
+  <div id="log"></div>
+ </section>
+</main>
+<nav>
+ <button class="on" data-t="home"><b>⌂</b>Home</button>
+ <button data-t="remote"><b>🎮</b>Remote</button>
+</nav>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const SVC='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+const KEYS=[null,['Maju','↑','F'],null,['Kiri','←','L'],['Stop','□','S'],['Kanan','→','R'],null,['Mundur','↓','B'],null];
+let dev=null,rxC=null;
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),1800)}
+function log(m,c='sy'){const t=$('#log'),d=document.createElement('div');
+ d.innerHTML='<time>'+new Date().toLocaleTimeString('id-ID',{hour12:false})+'</time><span class="'+c+'"></span>';
+ d.querySelector('span').textContent=m;t.appendChild(d);while(t.children.length>80)t.firstChild.remove();t.scrollTop=t.scrollHeight}
+$('#lclr').onclick=()=>$('#log').innerHTML='';
+
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x.id==='t-'+b.dataset.t));
+});
+
+KEYS.forEach(def=>{
+ const k=document.createElement('button');k.className='key';
+ if(!def){k.classList.add('empty');$('#pad').appendChild(k);return}
+ const [name,ic,cmd]=def,move=cmd!=='S';
+ k.innerHTML='<i>'+ic+'</i>'+name;
+ k.addEventListener('pointerdown',e=>{e.preventDefault();k.classList.add('act');send(cmd,name);if(navigator.vibrate)navigator.vibrate(15)});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>k.addEventListener(ev,e=>{
+  e.preventDefault();if(!k.classList.contains('act'))return;k.classList.remove('act');if(move)send('S','Stop')}));
+ k.addEventListener('contextmenu',e=>e.preventDefault());
+ $('#pad').appendChild(k);
+});
+
+function recent(){let r=[];try{r=JSON.parse(localStorage.getItem('recent')||'[]')}catch(e){}
+ const el=$('#recent');if(!r.length){el.textContent='Belum ada';return}
+ el.innerHTML=r.map(x=>'<div style="color:var(--tx);margin-bottom:8px"><b>'+x.n+'</b><br><small style="color:var(--mut)">BLE · '+new Date(x.t).toLocaleString()+'</small></div>').join('')}
+function addRecent(n){let r=[];try{r=JSON.parse(localStorage.getItem('recent')||'[]')}catch(e){}
+ r=[{n,t:Date.now()},...r.filter(x=>x.n!==n)].slice(0,5);try{localStorage.setItem('recent',JSON.stringify(r))}catch(e){}recent()}
+$('#clr').onclick=()=>{try{localStorage.removeItem('recent')}catch(e){}recent()};recent();
+
+function setConn(on,name){$('#dot').classList.toggle('on',on);$('#devName').textContent=on?name:'Not Connected';
+ $('#status').textContent=on?'Connected':'Disconnected';$('#scan').textContent=on?'✕ Disconnect':'⌖ Scan for Devices'}
+
+$('#scan').onclick=async()=>{
+ if(dev&&dev.gatt.connected){dev.gatt.disconnect();return}
+ if(!navigator.bluetooth){alert('Browser tidak mendukung Web Bluetooth. Pakai Chrome atau Edge.');return}
+ try{
+  $('#status').textContent='Scanning...';
+  dev=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SVC]});
+  $('#status').textContent='Connecting...';
+  dev.addEventListener('gattserverdisconnected',()=>{setConn(false);log('Koneksi terputus','er');toast('Terputus')});
+  const srv=await dev.gatt.connect(),svc=await srv.getPrimaryService(SVC);
+  rxC=await svc.getCharacteristic(RX);
+  setConn(true,dev.name||'Unknown');addRecent(dev.name||'Unknown');log('Terhubung ke '+(dev.name||'perangkat'),'ok');toast('Terhubung');
+ }catch(e){setConn(false);if(e.name!=='NotFoundError'){log('Gagal terhubung: '+e.message,'er');toast('Gagal terhubung')}}
+};
+
+let busy=false,queue=[];
+async function send(c,label){
+ if(!rxC||!dev||!dev.gatt.connected){toast('Belum terhubung');log('Perintah '+label+' gagal: belum terhubung','er');return}
+ queue.push([c,label]);if(busy)return;busy=true;
+ while(queue.length){const [m,l]=queue.shift();try{const d=new TextEncoder().encode(m);
+  if(rxC.writeValueWithoutResponse)await rxC.writeValueWithoutResponse(d);else await rxC.writeValue(d);log(l+' ('+m+')','tx')}
+  catch(e){log('Gagal kirim '+l+': '+e.message,'er');queue=[]}}
+ busy=false;
+}
+</script>
+</body>
+</html>
